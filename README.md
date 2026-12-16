@@ -4,6 +4,11 @@ Paste a public GitHub link. Repo Builder reads the code without running it, show
 wrong and what will be installed, and after you click **Run** it builds the project in Docker
 on your computer and opens it.
 
+[![Download for Windows](https://img.shields.io/badge/Download_for_Windows-RepoBuilder.exe-1f5fd1?style=for-the-badge)](https://github.com/Maze006/woxsen-hackthon-thingy-1/releases/latest/download/RepoBuilder.exe)
+
+Double-click the file to start. You don't need Python. It offers to install Git and Docker
+Desktop if they're missing. [What to expect the first time](#easiest-way-on-windows-repobuilderexe)
+
 Developers can also check that their project works on Windows, Mac and Linux.
 
 ## What's supported
