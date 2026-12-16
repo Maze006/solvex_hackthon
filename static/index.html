@@ -44,6 +44,21 @@
   code, .cmd { font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
   .notes { color: var(--muted); font-size: 14px; }
   .empty { color: var(--ok); margin: 0; }
+  .run-form { margin-top: 16px; display: grid; gap: 12px; }
+  .field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .field input[type=password] { width: 100%; max-width: 420px; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
+  .field .hint { font-size: 13px; color: var(--muted); }
+  .check { font-size: 14px; display: flex; gap: 8px; align-items: center; }
+  .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  a.open { font-weight: 600; padding: 10px 18px; border-radius: 6px; background: var(--ok); color: #fff; text-decoration: none; }
+  .job-step { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; font-weight: 600; }
+  .job-step .badge { font-weight: 600; }
+  .badge.work { background: var(--info-bg); color: var(--accent); }
+  .job-error { background: var(--bad-bg); color: var(--bad); padding: 10px 12px; border-radius: 6px; margin: 0 0 12px; white-space: pre-wrap; }
+  .added { font-size: 14px; color: var(--warn); background: var(--warn-bg); padding: 6px 10px; border-radius: 6px; margin: 0 0 12px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  pre.log { max-height: 320px; overflow: auto; background: #111418; color: #d7dbe0; padding: 12px; border-radius: 6px; font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-all; margin: 8px 0 0; }
   [hidden] { display: none !important; }
   @media (max-width: 600px) {
     form { flex-direction: column; }
@@ -77,6 +92,25 @@
     <section id="steps-box">
       <h2>What will happen when you click Run</h2>
       <ol id="steps"></ol>
+      <div class="run-form" id="run-form">
+        <div id="key-fields"></div>
+        <div id="guess-fields"></div>
+        <div class="actions"><button id="run" type="button">Run</button></div>
+      </div>
+    </section>
+    <section id="job-box" hidden>
+      <h2>Running it</h2>
+      <p class="job-step"><span class="badge work" id="job-badge"></span><span id="job-step"></span></p>
+      <p class="job-error" id="job-error" hidden></p>
+      <p class="added" id="job-added" hidden></p>
+      <div class="actions">
+        <a class="open" id="job-open" target="_blank" rel="noopener noreferrer" hidden>Open app</a>
+        <button class="secondary" id="job-stop" type="button" hidden>Stop</button>
+      </div>
+      <details id="job-log-box" open>
+        <summary>Log</summary>
+        <pre class="log" id="job-log"></pre>
+      </details>
     </section>
     <section id="notes-box">
       <h2>Notes</h2>
@@ -139,6 +173,7 @@ function render(r) {
   const steps = $("steps");
   steps.replaceChildren(...r.install_steps.map((s) => el("li", {}, s)));
   $("steps-box").hidden = !r.install_steps.length;
+  renderRunForm(r);
 
   $("notes").replaceChildren(...r.notes.map((n) => el("li", {}, n)));
   $("notes-box").hidden = !r.notes.length;
@@ -146,8 +181,126 @@ function render(r) {
   $("result").hidden = false;
 }
 
+// ---------------------------------------------------------------- Stage 2: run
+
+let inspection = null;
+let job = null;          // { id, timer }
+
+function renderRunForm(r) {
+  inspection = r;
+  const keys = $("key-fields");
+  keys.replaceChildren();
+  r.keys.forEach((name, i) => {
+    const id = "key-" + i;
+    const input = el("input", { type: "password", id, autocomplete: "off", spellcheck: "false" });
+    input.dataset.key = name;
+    keys.append(el("div", { class: "field" },
+      el("label", { for: id }, name),
+      input,
+      el("div", { class: "hint" }, "Kept in this app's memory only. Never saved or logged.")));
+  });
+  const guesses = $("guess-fields");
+  guesses.replaceChildren();
+  for (const pkg of r.guessed_packages) {
+    const box = el("input", { type: "checkbox" });
+    box.dataset.pkg = pkg;
+    guesses.append(el("label", { class: "check" }, box, `Also install ${pkg} (a guess)`));
+  }
+  $("run-form").hidden = !r.supported;
+  $("run").disabled = false;
+}
+
+const STATE_LABELS = {
+  queued: "Waiting", building: "Building", starting: "Starting", checking: "Checking",
+  running: "Running", failed: "Failed", stopped: "Stopped",
+};
+
+function renderJob(j) {
+  $("job-box").hidden = false;
+  const badge = $("job-badge");
+  badge.textContent = STATE_LABELS[j.state] || j.state;
+  badge.className = "badge " + (j.state === "running" ? "ok" : j.state === "failed" ? "bad" : "work");
+  $("job-step").textContent = j.step;
+  $("job-error").hidden = !j.error;
+  $("job-error").textContent = j.error || "";
+  $("job-added").hidden = !j.added_packages.length;
+  $("job-added").textContent = "Added packages the project forgot to list: " + j.added_packages.join(", ");
+  const open = $("job-open");
+  // Only our own 127.0.0.1 address is ever turned into a link.
+  if (j.url && /^http:\/\/127\.0\.0\.1:\d+$/.test(j.url)) { open.href = j.url; open.hidden = false; }
+  else { open.hidden = true; open.removeAttribute("href"); }
+  const finished = j.state === "failed" || j.state === "stopped";
+  $("job-stop").hidden = finished;
+  const log = $("job-log");
+  const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
+  log.textContent = j.log;
+  if (atBottom) log.scrollTop = log.scrollHeight;
+  $("job-log-box").open = j.state !== "running";
+  $("run").disabled = !finished;
+  $("run").textContent = finished ? "Run again" : "Run";
+}
+
+async function poll() {
+  if (!job) return;
+  try {
+    const res = await fetch("/jobs/" + job.id);
+    if (!res.ok) throw new Error("lost");
+    const j = await res.json();
+    renderJob(j);
+    if (j.state === "running" || j.state === "failed" || j.state === "stopped") return;
+  } catch (err) { /* keep trying */ }
+  job.timer = setTimeout(poll, 1000);
+}
+
+async function stopJob() {
+  if (!job) return;
+  clearTimeout(job.timer);
+  const id = job.id;
+  $("job-stop").disabled = true;
+  $("job-step").textContent = "Stopping and removing the container…";
+  try {
+    const res = await fetch("/stop/" + id, { method: "POST", headers: { "X-Repo-Builder": "1" } });
+    if (res.ok) renderJob(await res.json());
+  } finally {
+    $("job-stop").disabled = false;
+  }
+}
+
+$("run").addEventListener("click", async () => {
+  if (!inspection) return;
+  const keys = {};
+  for (const input of document.querySelectorAll("#key-fields input")) {
+    if (input.value) keys[input.dataset.key] = input.value;
+  }
+  const confirmed = [...document.querySelectorAll("#guess-fields input:checked")].map((b) => b.dataset.pkg);
+  $("run").disabled = true;
+  const status = $("status");
+  status.className = "status";
+  status.textContent = "";
+  try {
+    const res = await fetch("/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Repo-Builder": "1" },
+      body: JSON.stringify({ inspection_id: inspection.id, keys, confirmed_packages: confirmed }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Couldn't start the run.");
+    job = { id: data.job_id, timer: null };
+    renderJob({ state: "queued", step: "Waiting to start", log: "", url: null, error: null, added_packages: [] });
+    poll();
+  } catch (err) {
+    status.className = "status error";
+    status.textContent = err.message;
+    $("run").disabled = false;
+  }
+});
+
+$("job-stop").addEventListener("click", stopJob);
+
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (job) { await stopJob(); job = null; }
+  $("job-box").hidden = true;
   const status = $("status");
   status.className = "status";
   status.textContent = "Downloading and reading the code…";
