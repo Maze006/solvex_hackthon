@@ -113,7 +113,7 @@ Still missing: `GET /health`, `POST /developer/files`, `GET /developer/results`.
    gh auth login --scopes workflow
    ```
    Choose GitHub.com, HTTPS, yes to git login, then browser login. Check with `gh auth status`.
-2. **Publish the two demo repos**, both public (spec section 7). Do it from copies outside the project. For `demo-fixed`, first add the three developer files:
+2. **Publish the two demo repos: DONE (14:13).** https://github.com/Maze006/demo-fixed and https://github.com/Maze006/demo-broken, published from copies in `D:\denos\woxsen hackthon thingy\demo-repos\`. Commands kept for reference:
    ```powershell
    Copy-Item -Recurse 'D:\denos\woxsen hackthon thingy\repo-builder\tests\demo-fixed' "$HOME\demo-fixed"
    cd 'D:\denos\woxsen hackthon thingy\repo-builder'
@@ -121,7 +121,7 @@ Still missing: `GET /health`, `POST /developer/files`, `GET /developer/results`.
    cd "$HOME\demo-fixed"; git init -b main; git add .; git commit -m "demo-fixed"; gh repo create demo-fixed --public --source . --push
    ```
    For `demo-broken`, copy `tests\demo-broken` the same way and use `gh repo create demo-broken --public --source . --push`. It gets no developer files.
-3. **Wait for the three results** on `demo-fixed` (Actions tab). Mac can queue for a while. If a job fails with "unable to resolve action", the `@v7` action versions from the spec don't exist yet. Change them to the latest major version listed on the action's GitHub page, both in `github_ci.py` and in the pushed workflow.
+3. **Three results: DONE.** The first run of `demo-fixed` passed on Windows, Mac and Linux in under a minute each: https://github.com/Maze006/demo-fixed/actions/runs/49756178126. `github_ci.latest_results('Maze006', 'demo-fixed')` reads them. Any app process started before `gh` was installed needs `C:\Program Files\GitHub CLI` added to its PATH, or a new terminal.
 4. **Push this project's `main`** once Stages 4 and 5 are committed and checked: `git push origin main`.
 
 ### 5. Demo prep (spec sections 7 and 9)
@@ -135,9 +135,8 @@ Still missing: `GET /health`, `POST /developer/files`, `GET /developer/results`.
 
 ## Known gaps (not tested yet)
 
-- Python 3.12 isn't installed on this laptop, so `check.py` was only run on 3.13. CI will cover 3.12.
-- `check.py`'s code that stops the app on Mac and Linux has never run. The first `demo-fixed` push will show whether it works.
-- Real GitHub ✓/✗ hasn't been shown yet. It needs `gh`, logged in, plus a published `demo-fixed`.
+- Python 3.12 isn't installed on this laptop. `check.py` passed on 3.12 on Windows, Mac and Linux in GitHub Actions, but Repo Builder's own CI (`ci.yml`) hasn't run yet. It runs on the first push of `9f0ada0`.
+- The page hasn't shown the real GitHub ✓/✗ yet. That's part of Stage 4.
 - One test in `tests/test_recipe.py` is skipped on Windows, because this account can't create symlinks. A folder-junction test covers the same escape.
 
 ## Small fixes found, not done yet
