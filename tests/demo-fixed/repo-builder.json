@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "kind": "streamlit",
+  "python": "3.12",
+  "entry": "app.py",
+  "extra_packages": [],
+  "keys": []
+}

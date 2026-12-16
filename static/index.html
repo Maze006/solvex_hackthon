@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repo Builder</title>
+<style>
+  :root {
+    --ink: #1c1d1f; --muted: #5d6168; --line: #dcdfe3; --bg: #f6f7f8; --card: #fff;
+    --accent: #1f5fd1; --bad: #b42318; --bad-bg: #fdecea; --warn: #8a5a00; --warn-bg: #fff4dc;
+    --ok: #1a7f37; --ok-bg: #e6f4ea; --info-bg: #eef2f8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 880px; margin: 0 auto; padding: 48px 24px 80px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .lede { color: var(--muted); margin: 0 0 32px; }
+  form { display: flex; gap: 8px; }
+  input[type=url] { flex: 1; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+  input[type=url]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button { font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: progress; }
+  .status { margin: 16px 0 0; color: var(--muted); min-height: 24px; }
+  .status.error { color: var(--bad); white-space: pre-wrap; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 20px 24px; margin-top: 20px; }
+  section h2 { font-size: 17px; margin: 0 0 12px; }
+  .summary { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+  .summary div span { display: block; font-size: 13px; color: var(--muted); }
+  .summary div strong { font-family: ui-monospace, Consolas, monospace; font-weight: 600; }
+  .badge { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 4px; }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .badge.bad { background: var(--bad-bg); color: var(--bad); }
+  ul.problems { list-style: none; margin: 0; padding: 0; }
+  ul.problems li { padding: 12px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 150px 1fr; gap: 4px 16px; }
+  ul.problems li:first-child { border-top: 0; padding-top: 0; }
+  .where { font-family: ui-monospace, Consolas, monospace; font-size: 14px; color: var(--muted); word-break: break-all; }
+  .tag { grid-column: 1; font-size: 13px; font-weight: 600; }
+  .tag.missing_package, .tag.key { color: var(--warn); }
+  .tag.laptop_path, .tag.missing_file, .tag.unsupported, .tag.syntax_error, .tag.no_requirements { color: var(--bad); }
+  .msg { grid-column: 2; grid-row: 1 / span 2; }
+  .guess { font-size: 13px; background: var(--warn-bg); color: var(--warn); padding: 1px 6px; border-radius: 4px; margin-left: 6px; }
+  ol { margin: 0; padding-left: 20px; }
+  ol li { margin: 4px 0; }
+  code, .cmd { font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+  .notes { color: var(--muted); font-size: 14px; }
+  .empty { color: var(--ok); margin: 0; }
+  [hidden] { display: none !important; }
+  @media (max-width: 600px) {
+    form { flex-direction: column; }
+    ul.problems li { grid-template-columns: 1fr; }
+    .msg { grid-column: 1; grid-row: auto; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Repo Builder</h1>
+  <p class="lede">Paste a public GitHub link. We read the code (without running it) and show what's needed to run it.
+    Streamlit, Flask and FastAPI projects only.</p>
+
+  <form id="form">
+    <label for="url" hidden>GitHub link</label>
+    <input id="url" type="url" required placeholder="https://github.com/owner/name" autocomplete="off" spellcheck="false">
+    <button id="go" type="submit">Inspect</button>
+  </form>
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <div id="result" hidden>
+    <section>
+      <h2 id="repo-name"></h2>
+      <div class="summary" id="summary"></div>
+    </section>
+    <section>
+      <h2>Problems found</h2>
+      <ul class="problems" id="problems"></ul>
+    </section>
+    <section id="steps-box">
+      <h2>What will happen when you click Run</h2>
+      <ol id="steps"></ol>
+    </section>
+    <section id="notes-box">
+      <h2>Notes</h2>
+      <ul class="notes" id="notes"></ul>
+    </section>
+  </div>
+</main>
+
+<script>
+// Everything shown here comes from a stranger's repo, so it is always set with
+// textContent, never innerHTML.
+const $ = (id) => document.getElementById(id);
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  for (const c of children) node.append(c);
+  return node;
+}
+
+const LABELS = {
+  missing_package: "Missing package",
+  laptop_path: "Laptop-only path",
+  missing_file: "Missing file",
+  key: "Needs a key",
+  unsupported: "Not supported yet",
+  syntax_error: "Can't read file",
+  no_requirements: "No requirements.txt",
+};
+const KINDS = { streamlit: "Streamlit", flask: "Flask", fastapi: "FastAPI" };
+
+function render(r) {
+  $("repo-name").textContent = `${r.repo.owner}/${r.repo.name}`;
+
+  const summary = $("summary");
+  summary.replaceChildren();
+  const fact = (label, value) => el("div", {}, el("span", {}, label), el("strong", {}, value));
+  if (r.supported) {
+    summary.append(fact("App type", KINDS[r.kind]));
+    summary.append(fact("Starts from", r.entry));
+    if (r.app) summary.append(fact("App variable", r.app));
+  }
+  const badge = el("span", { class: "badge " + (r.supported ? "ok" : "bad") },
+    r.supported ? "Supported" : "Not supported yet");
+  summary.append(el("div", {}, el("span", {}, "Status"), badge));
+
+  const list = $("problems");
+  list.replaceChildren();
+  if (!r.problems.length) list.append(el("p", { class: "empty" }, "No problems found."));
+  for (const p of r.problems) {
+    const where = p.file ? `${p.file}:${p.line}` : "whole project";
+    const msg = el("div", { class: "msg" }, p.message);
+    if (p.guess) msg.append(el("span", { class: "guess" }, "guess"));
+    list.append(el("li", {},
+      el("span", { class: "tag " + p.type }, LABELS[p.type] || p.type),
+      msg,
+      el("span", { class: "where" }, where)));
+  }
+
+  const steps = $("steps");
+  steps.replaceChildren(...r.install_steps.map((s) => el("li", {}, s)));
+  $("steps-box").hidden = !r.install_steps.length;
+
+  $("notes").replaceChildren(...r.notes.map((n) => el("li", {}, n)));
+  $("notes-box").hidden = !r.notes.length;
+
+  $("result").hidden = false;
+}
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const status = $("status");
+  status.className = "status";
+  status.textContent = "Downloading and reading the code…";
+  $("result").hidden = true;
+  $("go").disabled = true;
+  try {
+    const res = await fetch("/inspect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Repo-Builder": "1" },
+      body: JSON.stringify({ url: $("url").value.trim() }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Something went wrong.");
+    status.textContent = "";
+    render(data);
+  } catch (err) {
+    status.className = "status error";
+    status.textContent = err.message;
+  } finally {
+    $("go").disabled = false;
+  }
+});
+</script>
+</body>
+</html>
