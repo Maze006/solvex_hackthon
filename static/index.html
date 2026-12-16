@@ -88,7 +88,8 @@
 <main>
   <h1>Repo Builder</h1>
   <p class="lede">Paste a public GitHub link. We read the code (without running it) and show what's needed to run it.
-    Streamlit, Flask and FastAPI projects only.</p>
+    Works with Streamlit, Flask and FastAPI apps, plain HTML sites, and React sites made with Vite or
+    Create React App.</p>
 
   <form id="form">
     <label for="url" hidden>GitHub link</label>
@@ -174,7 +175,9 @@ const LABELS = {
   syntax_error: "Can't read file",
   no_requirements: "No requirements.txt",
 };
-const KINDS = { streamlit: "Streamlit", flask: "Flask", fastapi: "FastAPI" };
+const KINDS = { streamlit: "Streamlit", flask: "Flask", fastapi: "FastAPI",
+  static: "Plain HTML site", vite: "Vite site", cra: "Create React App" };
+const SITE_KINDS = ["static", "vite", "cra"];  // no developer mode for these yet
 
 function render(r) {
   $("repo-name").textContent = `${r.repo.owner}/${r.repo.name}`;
@@ -266,7 +269,7 @@ function renderResults(box, data) {
 }
 
 function resetDeveloper(r) {
-  $("dev-box").hidden = !r.supported;
+  $("dev-box").hidden = !r.supported || SITE_KINDS.includes(r.kind);
   $("dev-files").replaceChildren();
   $("dev-status").className = "status";
   $("dev-status").textContent = "";

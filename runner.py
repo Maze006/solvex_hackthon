@@ -28,6 +28,7 @@ from pathlib import Path
 
 import check  # the package and key rules recipes use too
 import inspect_repo
+import sites
 
 BASE_IMAGE = "python:3.12-slim"
 CONTAINER_PORT = 8000
@@ -79,6 +80,8 @@ def dockerfile(inspection: dict, extra_packages: list[str]) -> str:
     """The Dockerfile for an inspected repo. The CMD comes from start_command, never the repo."""
     if not inspection.get("supported"):
         raise ValueError("This project is not supported yet.")
+    if inspection["kind"] in sites.KINDS:
+        return sites.dockerfile(inspection, CONTAINER_PORT)
     cmd = inspect_repo.start_command(inspection["kind"], inspection["entry"], inspection["app"],
                                      CONTAINER_PORT)
     lines = [f"FROM {BASE_IMAGE}", "WORKDIR /app", "COPY . ."]
@@ -237,6 +240,8 @@ def explain(text: str, inspection: dict | None = None) -> str | None:
     """Plain-English reason for the error in a log, or None if we don't recognise it."""
     if _DOCKER_DOWN.search(text):
         return DOCKER_DOWN
+    if inspection and inspection.get("kind") in sites.KINDS:
+        return sites.explain(text)
     m = _NO_DIST.search(text)
     if m:
         return (f"This package version doesn't exist for this Python version (3.12): {m.group(1)}. "
@@ -416,7 +421,9 @@ class Job:
             # ---- build
             text = dockerfile(self.inspection, extras)
             dockerfile_path.write_text(text, encoding="utf-8")
-            self.set_step("building", "Installing packages" + (f" (try {attempt + 1})" if attempt else ""))
+            doing = {"static": "Copying the site", "vite": "Installing packages and building the site",
+                     "cra": "Installing packages and building the site"}.get(self.kind, "Installing packages")
+            self.set_step("building", doing + (f" (try {attempt + 1})" if attempt else ""))
             self.log(text)
             code, out = self._stream(build_args(dockerfile_path, self.image, folder), BUILD_TIMEOUT)
             if self.stopped:

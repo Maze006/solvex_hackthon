@@ -15,6 +15,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import sites
+
 # ---------------------------------------------------------------- links
 
 _GITHUB_URL = re.compile(
@@ -513,10 +515,14 @@ def inspect_folder(root: Path) -> dict:
             "This project uses Flask or FastAPI, but its app isn't created at the top of a file "
             "(for example inside a create_app() function). That is not supported yet."))
     else:
+        site = sites.detect(root)
+        if site["kind"]:
+            return _site_result(root, site, has_python=bool(first_import))
         problems.append(_problem(
             "unsupported", None, None,
-            "Couldn't find a Streamlit, Flask or FastAPI app. Other kinds of project are not "
-            "supported yet."))
+            site["reason"] or
+            "Couldn't find a Streamlit, Flask or FastAPI app, or a plain HTML, Vite or Create "
+            "React App site. Other kinds of project are not supported yet."))
 
     # ---- packages
     requirements = read_requirements(root)
@@ -593,6 +599,32 @@ def inspect_folder(root: Path) -> dict:
     return result
 
 
+def _site_result(root: Path, site: dict, has_python: bool) -> dict:
+    """The same shape as a Python project's result. "site" holds what sites.dockerfile needs."""
+    folder = root / site["folder"]
+    notes = list(site["notes"])
+    if has_python:
+        notes.append("The repo also has Python code. Only the website is run, not that code.")
+    result = {
+        "supported": True,
+        "kind": site["kind"],
+        "entry": site["entry"],
+        "app": None,
+        "candidates": [],
+        "problems": site["problems"],
+        "extra_packages": [],
+        "guessed_packages": [],
+        "keys": [],
+        "has_requirements": (root / "requirements.txt").is_file(),
+        "notes": notes,
+        "site": {"folder": site["folder"], "manager": site["manager"],
+                 "has_lock": (folder / "package-lock.json").is_file(),
+                 "old_webpack": site.get("old_webpack", False)},
+    }
+    result["install_steps"] = install_steps(result)
+    return result
+
+
 # ---------------------------------------------------------------- what will happen
 
 
@@ -614,6 +646,8 @@ def start_command(kind: str, entry: str, app: str | None, port: int = 8000) -> l
 def install_steps(r: dict) -> list[str]:
     if not r["supported"]:
         return []
+    if r["kind"] in sites.KINDS:
+        return sites.install_steps(r)
     steps = ["Copy the project into a Python 3.12 Docker container (nothing runs on this computer)."]
     if r["has_requirements"]:
         steps.append("Install the packages listed in requirements.txt.")

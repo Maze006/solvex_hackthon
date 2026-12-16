@@ -9,6 +9,8 @@ Developers can also check that their project works on Windows, Mac and Linux.
 ## What's supported
 
 - Streamlit, Flask and FastAPI projects in public GitHub repos.
+- Websites: plain HTML, Vite (React and others) and Create React App. We run the build
+  ourselves, never the `scripts` in `package.json`, and package install scripts are off.
 - Problems shown with file and line: missing packages, paths that only exist on one laptop,
   missing files, and keys the code needs.
 - Well-known missing packages (such as `PyYAML`) are added for you. Other guesses are only
@@ -20,7 +22,9 @@ Developers can also check that their project works on Windows, Mac and Linux.
 
 **Not supported yet:**
 
-- Anything other than Streamlit, Flask and FastAPI
+- Other kinds of project, such as Next.js, Express, Django and PHP
+- For websites: developer mode, adding missing packages, and typing in settings such as
+  `VITE_API_KEY`
 - Flask or FastAPI apps created inside a function, such as `create_app()`
 - Projects that need a database
 - Private repos, phone apps and projects that need a graphics card

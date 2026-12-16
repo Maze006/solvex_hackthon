@@ -16,6 +16,7 @@ from pathlib import Path
 import github_ci
 import inspect_repo
 import recipe
+import sites
 
 TESTED = "Tested recipe"
 GUESS = "No recipe, best guess"
@@ -111,6 +112,9 @@ def developer_recipe(folder, inspection: dict, added_packages=()) -> dict:
     stay out. Raises recipe.RecipeError if the project can't have a recipe.
     """
     plan = plan_for(folder, inspection)
+    if plan["kind"] in sites.KINDS:
+        raise recipe.RecipeError("Developer mode only works for Streamlit, Flask and FastAPI projects. "
+                                 "Websites are not supported yet.")
     merged = {
         **plan,
         "extra_packages": [*plan.get("extra_packages", []), *inspection.get("extra_packages", [])],
