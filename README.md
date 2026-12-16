@@ -1,4 +1,4 @@
-<p align="center"><img src="static/logo.svg" width="112" alt="Repo Builder logo"></p>
+<p align="center"><img src="static/logo-cyberpunk.svg" width="112" alt="Repo Builder logo"></p>
 
 <h1 align="center">Repo Builder</h1>
 

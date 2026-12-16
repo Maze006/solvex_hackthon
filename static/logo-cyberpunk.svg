@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" role="img" aria-label="Repo Builder">
+  <defs>
+    <filter id="g" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+    <path id="r" fill-rule="evenodd" d="M50 56H138L164 82V126L144 146L170 200H128L104 150H88V200H50ZM88 88V120H120L128 112V96L120 88Z"/>
+    <clipPath id="a"><path d="M0 0H256V98H0ZM0 116H256V164H0ZM0 176H256V256H0Z"/></clipPath>
+    <clipPath id="b"><path d="M0 98H256V116H0ZM0 164H256V176H0Z"/></clipPath>
+  </defs>
+  <path d="M40 6H250V216L216 250H6V40Z" fill="#0b0716" stroke="#00f0ff" stroke-width="6"/>
+  <path d="M214 6H250V42M42 250H6V214" fill="none" stroke="#ff2a6d" stroke-width="8"/>
+  <g clip-path="url(#a)">
+    <use xlink:href="#r" x="-7" fill="#00f0ff"/><use xlink:href="#r" x="7" fill="#ff2a6d"/><use xlink:href="#r" fill="#fcee0a"/>
+  </g>
+  <g clip-path="url(#b)" transform="translate(12 0)">
+    <use xlink:href="#r" x="-9" fill="#00f0ff"/><use xlink:href="#r" x="9" fill="#ff2a6d"/><use xlink:href="#r" fill="#fcee0a"/>
+  </g>
+  <circle cx="206" cy="180" r="24" fill="#00f0ff" opacity=".75" filter="url(#g)"/>
+  <circle cx="206" cy="180" r="19" fill="#00f0ff"/><circle cx="206" cy="180" r="8" fill="#fff"/>
+</svg>
