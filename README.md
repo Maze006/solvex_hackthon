@@ -30,6 +30,21 @@ Developers can also check that their project works on Windows, Mac and Linux.
 - Private repos, phone apps and projects that need a graphics card
 - Automatic fixing of code. Only missing packages are added.
 
+## Easiest way on Windows: RepoBuilder.exe
+
+Double-click `RepoBuilder.exe`. You don't need Python. It checks for Git and Docker Desktop,
+offers to install whichever is missing, opens Docker Desktop if it's closed, and then opens
+Repo Builder in your browser. Keep its window open; closing it stops the projects you ran.
+
+Windows may say the publisher is unknown, because the file isn't signed. Docker Desktop may
+need a restart after it's installed.
+
+To build it yourself (it's saved as `dist\RepoBuilder.exe`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build_exe.ps1
+```
+
 ## Requirements
 
 - Python 3.12
