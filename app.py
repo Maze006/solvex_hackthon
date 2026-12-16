@@ -44,13 +44,13 @@ def _forget_clone(inspection_id: str) -> None:
 
 
 def _trim_clones() -> None:
-    """Delete the oldest downloads beyond the limit, but never one still being built from."""
-    building = {JOB_INSPECTIONS.get(job.id) for job in list(runner.JOBS.values())
-                if job.state not in ("running", "failed", "stopped")}
+    """Delete the oldest downloads beyond the limit, but never one a job is still using.
+    A job lets go of its download when it stops or fails."""
+    in_use = {JOB_INSPECTIONS.get(job.id) for job in list(runner.JOBS.values()) if job.active}
     for inspection_id in list(CLONES)[:-1]:  # the newest is the one on the user's screen
         if len(CLONES) <= MAX_KEPT_CLONES:
             break
-        if inspection_id not in building:
+        if inspection_id not in in_use:
             _forget_clone(inspection_id)
 
 

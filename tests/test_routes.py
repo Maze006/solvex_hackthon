@@ -120,18 +120,27 @@ class Routes(unittest.TestCase):
         self.assertEqual(res.json(), RESULTS)
         latest.assert_called_once_with("o", "n")
 
-    def test_a_download_is_kept_while_it_is_being_built(self):
-        with mock.patch.object(app_module, "MAX_KEPT_CLONES", 1):
-            first = self.inspect("demo-fixed")["id"]
-            with mock.patch.object(runner.Job, "run"):
-                job_id = self.client.post("/run", headers=HEADER,
-                                          json={"inspection_id": first}).json()["job_id"]
-            runner.JOBS[job_id].state = "building"
-            second = self.inspect("demo-fixed")["id"]
-            self.assertEqual(list(app_module.CLONES), [first, second])  # busy one and newest stay
-            runner.JOBS[job_id].state = "running"  # the image is built by now
-            third = self.inspect("demo-fixed")["id"]
-            self.assertEqual(list(app_module.CLONES), [third])
+    def test_a_download_is_kept_until_its_job_stops_or_fails(self):
+        for finished in ("stopped", "failed"):
+            with self.subTest(finished=finished), \
+                    mock.patch.object(app_module, "MAX_KEPT_CLONES", 1):
+                first = self.inspect("demo-fixed")["id"]
+                folder = app_module.CLONES[first]
+                with mock.patch.object(runner.Job, "run"):
+                    job_id = self.client.post("/run", headers=HEADER,
+                                              json={"inspection_id": first}).json()["job_id"]
+                for state in ("queued", "building", "starting", "checking", "running"):
+                    runner.JOBS[job_id].state = state
+                    newest = self.inspect("demo-fixed")["id"]
+                    # The one in use and the newest stay; the others go.
+                    self.assertEqual(list(app_module.CLONES), [first, newest], state)
+                    self.assertTrue(folder.is_dir(), state)
+                runner.JOBS[job_id].state = finished
+                newest = self.inspect("demo-fixed")["id"]
+                self.assertEqual(list(app_module.CLONES), [newest])
+                self.assertFalse(folder.exists())
+                self.clean()
+                self.ids.clear()
 
     def test_health(self):
         for up in (True, False):
