@@ -42,6 +42,7 @@ class Routes(unittest.TestCase):
         folder = Path(tempfile.mkdtemp(prefix="rb-clone-")) / "repo"
         shutil.copytree(HERE / sample, folder)
         for name, text in (change or {}).items():
+            (folder / name).parent.mkdir(exist_ok=True)
             (folder / name).write_text(text, encoding="utf-8")
         with mock.patch.object(inspect_repo, "clone", return_value=folder), \
                 mock.patch.object(modes.github_ci, "latest_results", return_value=RESULTS) as latest:
@@ -70,6 +71,12 @@ class Routes(unittest.TestCase):
         self.assertEqual(data["label"], "No recipe, best guess")
         self.assertIn("cmd", data["recipe_error"])
         self.assertIsNone(data["results"])
+
+    def test_git_folder_is_dropped_so_docker_can_reuse_its_cache(self):
+        data = self.inspect("demo-fixed", {".git/index": "differs on every download"})
+        folder = app_module.CLONES[data["id"]]
+        self.assertFalse((folder / ".git").exists())
+        self.assertTrue((folder / "app.py").is_file())
 
     def test_run_uses_the_recipe(self):
         good = json.loads((HERE / "demo-fixed" / "repo-builder.json").read_text(encoding="utf-8"))

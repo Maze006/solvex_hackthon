@@ -102,6 +102,10 @@ def inspect(req: InspectRequest) -> dict:
         folder = inspect_repo.clone(owner, name)
     except inspect_repo.CloneError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    # Git's own folder differs on every download, which would make Docker reinstall every
+    # package each time (the Dockerfile copies the whole folder before installing).
+    if (folder / ".git").is_dir():
+        inspect_repo.remove_tree(folder / ".git")
 
     plan = modes.plan_for(folder, inspect_repo.inspect_folder(folder))
     results = modes.results_for(owner, name) if plan["source"] == "recipe" else None
