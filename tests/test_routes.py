@@ -60,6 +60,7 @@ class Routes(unittest.TestCase):
         page = self.client.get("/")
         self.assertEqual(page.status_code, 200)
         self.assertIn('href="/app"', page.text)
+        self.assertEqual(page.text.count("/releases/latest/download/RepoBuilder.exe"), 2)
         # Every file of ours that the page loads is served.
         files = re.findall(r'(?:src|href)="(landing/[^"]+)"', page.text)
         self.assertEqual(len(files), 4)

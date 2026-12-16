@@ -32,7 +32,10 @@
       <h1>From GitHub link to running app.</h1>
       <div>
         <p>Paste a public repo. Repo Builder reads the code, shows you what would break, then builds it in Docker on your computer and opens it.</p>
-        <a class="cta" href="/app">Open Repo Builder</a>
+        <div class="ctas">
+          <a class="cta" href="/app" data-local>Open Repo Builder</a>
+          <a class="cta ghost" href="https://github.com/Maze006/woxsen-hackthon-thingy-1/releases/latest/download/RepoBuilder.exe" data-download>Download for Windows</a>
+        </div>
       </div>
     </div>
   </div>
@@ -156,11 +159,14 @@
   <div class="wrap pad two">
     <div>
       <h2 class="big">One last installation guide.</h2>
-      <p>Repo Builder is a local app, because a website can’t install things on your computer. Run these in PowerShell, one at a time.</p>
-      <h3>You’ll need</h3>
+      <p>Repo Builder is a local app, because a website can’t install things on your computer. On Windows, download it and double-click. It offers to install Git and Docker Desktop if they’re missing.</p>
+      <a class="cta" href="https://github.com/Maze006/woxsen-hackthon-thingy-1/releases/latest/download/RepoBuilder.exe">Download RepoBuilder.exe</a>
+      <p class="note">17 MB. The file isn’t signed, so Windows may warn you about an unknown publisher. To continue, choose More info, then Run anyway.</p>
+      <h3>To run it from the code, you’ll need</h3>
       <ul><li>Python 3.12</li><li>Git</li><li>Docker Desktop, open and running</li><li>GitHub’s gh tool, logged in, to see test results</li></ul>
     </div>
     <div class="cmds" id="cmds">
+      <p>Or run it from the code. In PowerShell, one at a time:</p>
       <div><code>git clone https://github.com/Maze006/woxsen-hackthon-thingy-1.git</code><button type="button">Copy</button></div>
       <div><code>cd woxsen-hackthon-thingy-1</code><button type="button">Copy</button></div>
       <div><code>python -m venv .venv</code><button type="button">Copy</button></div>

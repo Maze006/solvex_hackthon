@@ -5,6 +5,13 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
+// The app only exists where Repo Builder itself is running. Hosted anywhere else, the page
+// offers the download instead.
+if (!["127.0.0.1", "localhost"].includes(location.hostname)) {
+  $("[data-local]").hidden = true;
+  $("[data-download]").classList.remove("ghost");
+}
+
 // ---------------------------------------------------------------- what lands on the pile
 // Each entry: [style, title, ...lines]. A line starting "!" is an error, "$" is bold, "#" is quiet.
 const CARDS = [
