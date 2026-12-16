@@ -14,6 +14,8 @@
   body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
   main { max-width: 880px; margin: 0 auto; padding: 48px 24px 80px; }
   h1 { font-size: 28px; margin: 0 0 4px; }
+  .home { color: inherit; text-decoration: none; }
+  .home:hover { text-decoration: underline; }
   .lede { color: var(--muted); margin: 0 0 32px; }
   form { display: flex; gap: 8px; }
   input[type=url] { flex: 1; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
@@ -86,7 +88,7 @@
 </head>
 <body>
 <main>
-  <h1>Repo Builder</h1>
+  <h1><a class="home" href="/">Repo Builder</a></h1>
   <p class="lede">Paste a public GitHub link. We read the code (without running it) and show what's needed to run it.
     Works with Streamlit, Flask and FastAPI apps, plain HTML sites, and React sites made with Vite or
     Create React App.</p>

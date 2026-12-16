@@ -3,6 +3,7 @@
     .venv\\Scripts\\python -m unittest tests.test_routes -v
 """
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -54,6 +55,21 @@ class Routes(unittest.TestCase):
         self.ids.append(data["id"])
         self.asked_github = latest.called
         return data
+
+    def test_landing_page_is_first_and_links_to_the_app(self):
+        page = self.client.get("/")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn('href="/app"', page.text)
+        # Every file of ours that the page loads is served.
+        files = re.findall(r'(?:src|href)="(landing/[^"]+)"', page.text)
+        self.assertEqual(len(files), 4)
+        for file in files:
+            self.assertEqual(self.client.get("/" + file).status_code, 200, file)
+
+    def test_app_page_has_the_link_form(self):
+        page = self.client.get("/app")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn('id="url"', page.text)
 
     def test_inspect_with_a_recipe_shows_the_label_and_results(self):
         data = self.inspect("demo-fixed")

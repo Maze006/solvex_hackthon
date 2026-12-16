@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repo Builder</title>
+<meta name="claude:search" content="Scroll-animated landing page for Repo Builder, a local app that turns a public GitHub link into a running project. Scrolling buries the screen in terminal windows and install errors, then sucks them all into one dot that opens into the product page, with a clickable demo and setup commands.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="landing/styles.css">
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="question" id="question">
+    <p>Are you tired of reading installation guides?</p>
+    <span class="hint" aria-hidden="true">Keep scrolling</span>
+  </div>
+  <div class="pile" id="pile" aria-hidden="true"></div>
+  <p class="answer" id="answer"><span class="word">That’s</span> <span class="word">what</span> <span class="word">we</span> <span class="last"><span class="word">solve</span><i class="dot" id="dot" aria-hidden="true"></i></span></p>
+
+  <div class="hero" id="hero">
+    <header class="wrap top">
+      <a class="brand" href="#hero" data-home>Repo Builder</a>
+      <nav aria-label="Main">
+        <a href="#checks">Checks</a>
+        <a href="#recipe">For developers</a>
+        <a href="#safety">Safety</a>
+        <a href="https://github.com/Maze006/woxsen-hackthon-thingy-1">GitHub</a>
+      </nav>
+    </header>
+    <div class="wrap pitch">
+      <h1>From GitHub link to running app.</h1>
+      <div>
+        <p>Paste a public repo. Repo Builder reads the code, shows you what would break, then builds it in Docker on your computer and opens it.</p>
+        <a class="cta" href="/app">Open Repo Builder</a>
+      </div>
+    </div>
+  </div>
+  <button class="skip" id="skip" type="button">Skip intro</button>
+</div>
+
+<main>
+<section class="demo" aria-label="Try it on two example projects">
+  <div class="wrap">
+    <div class="panel">
+      <div class="bar">
+        <a id="repo" href="https://github.com/Maze006/demo-broken">https://github.com/Maze006/demo-broken</a>
+        <div class="toggle" role="group" aria-label="Example project">
+          <button type="button" data-pick="broken" aria-pressed="true">Broken repo</button>
+          <button type="button" data-pick="fixed" aria-pressed="false">Fixed repo</button>
+        </div>
+      </div>
+      <div class="split">
+        <div class="code" id="code" tabindex="0" role="group" aria-label="app.py"></div>
+        <div class="result" aria-live="polite">
+          <div data-view="broken-read">
+            <span class="tag warn">No recipe, best guess</span>
+            <h2>2 problems found</h2>
+            <p><strong>Missing package</strong> <code>app.py:3</code><br>The project imports yaml but PyYAML is missing from requirements.txt. It will be added automatically.</p>
+            <p><strong>Laptop-only path</strong> <code>app.py:10</code><br>"C:/Users/me/Desktop/sales.csv" only exists on the developer’s computer.</p>
+            <button class="go" type="button" data-run>Run</button>
+          </div>
+          <div data-view="fixed-read" hidden>
+            <span class="tag">Tested recipe</span>
+            <h2>No problems found</h2>
+            <p>The path now points inside the repo, and GitHub has installed and started this project on three systems.</p>
+            <ul class="systems"><li>✓ Windows</li><li>✓ Mac</li><li>✓ Linux</li></ul>
+            <button class="go" type="button" data-run>Run</button>
+          </div>
+          <div data-view="building" hidden>
+            <h2>Building in Docker…</h2>
+            <p id="step"></p>
+          </div>
+          <div data-view="broken-done" hidden>
+            <h2>Stopped, and here’s why</h2>
+            <p class="why">The project opens a file that isn’t in the repo: C:/Users/me/Desktop/sales.csv (app.py, line 10). It only exists on the developer’s computer.</p>
+            <p>PyYAML was added for you. The path is the developer’s to fix, because Repo Builder never edits their code.</p>
+            <button class="go" type="button" data-pick="fixed">See it fixed</button>
+          </div>
+          <div data-view="fixed-done" hidden>
+            <div class="app">
+              <div class="addr">http://127.0.0.1:8501</div>
+              <div class="body">
+                <h2>Student budget</h2>
+                <p class="left">Total left this month<b>₹5,930</b></p>
+                <div id="budget"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="small">A walkthrough of two real demo repos. The app itself runs on your computer.</p>
+  </div>
+</section>
+
+<section class="wrap pad" id="checks">
+  <div class="head">
+    <h2 class="big">“Works on my laptop” usually comes down to one line.</h2>
+    <p>Repo Builder finds that line by reading the code, without running it. Each problem comes with its file, its line number and a plain reason.</p>
+  </div>
+  <div class="rows">
+    <div><code>import <mark>yaml</mark></code><div><h3>A package nobody listed</h3><p>Well-known ones, like PyYAML, are added for you. Anything less certain is marked as a guess, and only installed if you tick it.</p></div></div>
+    <div><code>read_csv("<mark>C:/Users/me/Desktop</mark>/sales.csv")</code><div><h3>A path that exists on one laptop</h3><p>You see which line it’s on, and the developer sees what to use instead.</p></div></div>
+    <div><code>open("<mark>data/labels.json</mark>")</code><div><h3>A file that was never pushed</h3><p>If the code opens it and the repo doesn’t have it, you know before you build.</p></div></div>
+    <div><code>os.environ["<mark>GEMINI_API_KEY</mark>"]</code><div><h3>A key you have to bring</h3><p>You’re asked for it by name before the project runs. It’s kept in memory, never saved or logged.</p></div></div>
+  </div>
+</section>
+
+<section class="tint" id="recipe">
+  <div class="wrap pad">
+    <h2 class="big">The developer proves it once. Everyone else clicks Run.</h2>
+    <div class="three">
+      <div>
+        <h3>If it’s your project</h3>
+        <ol><li>Inspect your repo and fix the lines it points at.</li><li>Copy three generated files into the repo and push.</li><li>GitHub installs and starts the project on Windows, Mac and Linux, and does it again on every push.</li></ol>
+        <p class="small">Recipes cover Streamlit, Flask and FastAPI projects.</p>
+      </div>
+      <div class="file"><b>repo-builder.json</b><pre>{
+  "version": 1,
+  "kind": "streamlit",
+  "python": "3.12",
+  "entry": "app.py",
+  "extra_packages": ["PyYAML"],
+  "keys": ["GEMINI_API_KEY"]
+}</pre></div>
+      <div>
+        <h3>If you just want to use it</h3>
+        <ol><li>Paste the link. If the repo has a recipe, Repo Builder follows it instead of guessing.</li><li>See the test results for each system, straight from GitHub.</li><li>Click Run, then Open app. Click Stop and the container is removed.</li></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap pad two" id="safety">
+  <div>
+    <h2 class="big">You’re running a stranger’s code. We treat it that way.</h2>
+    <p>These limits lower the risk. They don’t remove it, so only run projects you have a reason to trust.</p>
+  </div>
+  <dl>
+    <div><dt>Nothing runs until you click Run</dt><dd>You see every install step first.</dd></div>
+    <div><dt>It only runs inside Docker</dt><dd>The container has limits on memory, processor use and permissions.</dd></div>
+    <div><dt>Recipes can’t run commands</dt><dd>Repo Builder always writes the start command itself. A recipe that breaks the rules is refused, and you’re told why.</dd></div>
+    <div><dt>Your keys go to one place</dt><dd>They’re passed into the project’s container, which means the project you run can read them.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap support" aria-label="What works today">
+  <div>
+    <div class="yes"><h2>Works with</h2><p>Streamlit, Flask, FastAPI, plain HTML, and React sites made with Vite or Create React App.</p></div>
+    <div><h2>Not supported yet</h2><p>Private repos, projects that need a database or a graphics card, phone apps, and frameworks with their own server, such as Next.js. You’re told that up front instead of getting a failed build.</p></div>
+  </div>
+</section>
+
+<section class="dark" id="install">
+  <div class="wrap pad two">
+    <div>
+      <h2 class="big">One last installation guide.</h2>
+      <p>Repo Builder is a local app, because a website can’t install things on your computer. Run these in PowerShell, one at a time.</p>
+      <h3>You’ll need</h3>
+      <ul><li>Python 3.12</li><li>Git</li><li>Docker Desktop, open and running</li><li>GitHub’s gh tool, logged in, to see test results</li></ul>
+    </div>
+    <div class="cmds" id="cmds">
+      <div><code>git clone https://github.com/Maze006/woxsen-hackthon-thingy-1.git</code><button type="button">Copy</button></div>
+      <div><code>cd woxsen-hackthon-thingy-1</code><button type="button">Copy</button></div>
+      <div><code>python -m venv .venv</code><button type="button">Copy</button></div>
+      <div><code>.venv\Scripts\python -m pip install -r requirements.txt</code><button type="button">Copy</button></div>
+      <div><code>.venv\Scripts\python -m uvicorn app:app</code><button type="button">Copy</button></div>
+      <p>Then open <strong>http://127.0.0.1:8000/app</strong> and paste a link.</p>
+    </div>
+  </div>
+  <footer class="wrap"><div><span>Repo Builder, built for the Woxsen SolvEx hackathon</span><a href="https://github.com/Maze006/woxsen-hackthon-thingy-1">Source on GitHub</a></div></footer>
+</section>
+</main>
+
+<script src="landing/vendor/gsap.min.js"></script>
+<script src="landing/vendor/ScrollTrigger.min.js"></script>
+<script src="landing/main.js"></script>
+</body>
+</html>

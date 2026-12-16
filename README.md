@@ -53,7 +53,8 @@ python -m venv .venv
 .venv\Scripts\python -m uvicorn app:app --reload
 ```
 
-Then open `http://127.0.0.1:8000`. `GET /health` says whether the app is up and Docker is
+Then open `http://127.0.0.1:8000` for the landing page, or `http://127.0.0.1:8000/app` to go
+straight to the app. `GET /health` says whether the app is up and Docker is
 running. If you installed `gh` after opening the terminal, open a new one first.
 
 ## Safety rules

@@ -3,7 +3,7 @@
 A repo's repo-builder.json is followed when it passes every check (modes.py).
 
 Run:  .venv\\Scripts\\python -m uvicorn app:app --reload
-Then open http://127.0.0.1:8000
+Then open http://127.0.0.1:8000 (landing page) or http://127.0.0.1:8000/app (the app)
 """
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import inspect_repo
@@ -63,6 +64,8 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Repo Builder", lifespan=lifespan)
+# Only the landing page's own styles and scripts.
+app.mount("/landing", StaticFiles(directory=STATIC / "landing"), name="landing")
 
 
 def require_header(x_repo_builder: str | None = Header(default=None)) -> None:
@@ -77,6 +80,11 @@ class InspectRequest(BaseModel):
 
 
 @app.get("/")
+def landing() -> FileResponse:
+    return FileResponse(STATIC / "landing.html")
+
+
+@app.get("/app")
 def index() -> FileResponse:
     return FileResponse(STATIC / "index.html")
 
