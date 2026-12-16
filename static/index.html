@@ -60,6 +60,23 @@
   details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
   pre.log { max-height: 320px; overflow: auto; background: #111418; color: #d7dbe0; padding: 12px; border-radius: 6px; font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-all; margin: 8px 0 0; }
   [hidden] { display: none !important; }
+  .label-row { margin: 0 0 14px; }
+  .badge.guessed { background: var(--warn-bg); color: var(--warn); }
+  .refused { font-size: 14px; color: var(--warn); background: var(--warn-bg); padding: 8px 12px; border-radius: 6px; margin: 14px 0 0; }
+  .results { margin-top: 14px; }
+  .systems { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .systems li { margin: 0; }
+  .badge.none { background: var(--info-bg); color: var(--muted); }
+  .results p { margin: 8px 0 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+  .results p.works { color: var(--ok); font-weight: 600; }
+  .dev-intro { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+  .file { margin-top: 16px; }
+  .file-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+  .file-head code { font-weight: 600; word-break: break-all; }
+  .file-head button { font-size: 13px; padding: 5px 12px; }
+  .file pre.log { max-height: 220px; word-break: normal; overflow-wrap: anywhere; }
+  .dev-results { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .dev-results h3 { font-size: 15px; margin: 0 0 8px; }
   @media (max-width: 600px) {
     form { flex-direction: column; }
     ul.problems li { grid-template-columns: 1fr; }
@@ -83,7 +100,10 @@
   <div id="result" hidden>
     <section>
       <h2 id="repo-name"></h2>
+      <p class="label-row"><span class="badge" id="label"></span></p>
       <div class="summary" id="summary"></div>
+      <p class="refused" id="refused" hidden></p>
+      <div class="results" id="recipe-results" hidden></div>
     </section>
     <section>
       <h2>Problems found</h2>
@@ -111,6 +131,20 @@
         <summary>Log</summary>
         <pre class="log" id="job-log"></pre>
       </details>
+    </section>
+    <section id="dev-box" hidden>
+      <h2>Developer mode</h2>
+      <p class="dev-intro">For the project's owner. Add these three files to your repo and push. GitHub then
+        installs and starts the project on Windows, Mac and Linux. Fix the problems listed above first,
+        because only missing packages are added for you.</p>
+      <div class="actions"><button class="secondary" id="dev-make" type="button">Make the three files</button></div>
+      <p class="status" id="dev-status" role="status" aria-live="polite"></p>
+      <div id="dev-files"></div>
+      <div class="dev-results">
+        <h3>Test results from GitHub</h3>
+        <div class="actions"><button class="secondary" id="dev-check" type="button">Check results</button></div>
+        <div class="results" id="dev-results-out" hidden></div>
+      </div>
     </section>
     <section id="notes-box">
       <h2>Notes</h2>
@@ -178,8 +212,141 @@ function render(r) {
   $("notes").replaceChildren(...r.notes.map((n) => el("li", {}, n)));
   $("notes-box").hidden = !r.notes.length;
 
+  renderRecipe(r);
+  resetDeveloper(r);
   $("result").hidden = false;
 }
+
+// ---------------------------------------------------------------- Stage 4: recipe and developer mode
+
+const SYSTEMS = [["windows", "Windows"], ["macos", "Mac"], ["linux", "Linux"]];
+const RESULT = {
+  pass: ["ok", "✓", "passed"],
+  fail: ["bad", "✗", "failed"],
+  running: ["work", "…", "running"],
+  queued: ["work", "…", "waiting"],
+};
+
+function renderRecipe(r) {
+  const tested = r.source === "recipe";
+  const label = $("label");
+  label.textContent = r.label;
+  label.className = "badge " + (tested ? "ok" : "guessed");
+  $("refused").hidden = !r.recipe_error;
+  $("refused").textContent = r.recipe_error
+    ? "This repo has a repo-builder.json, but it was refused, so this is a best guess instead. " + r.recipe_error
+    : "";
+  $("recipe-results").hidden = !(tested && r.results);
+  if (tested && r.results) renderResults($("recipe-results"), r.results);
+}
+
+// data is github_ci.latest_results' shape. Only GitHub's answer ever puts a tick here.
+function renderResults(box, data) {
+  const states = SYSTEMS.map(([key]) => data.results[key]);
+  const list = el("ul", { class: "systems" });
+  SYSTEMS.forEach(([key, name], i) => {
+    const [style, mark, words] = RESULT[states[i]] || ["none", "–", "no result"];
+    list.append(el("li", {}, el("span", { class: "badge " + style }, `${mark} ${name}: ${words}`)));
+  });
+  box.replaceChildren(list);
+  if (states.every((s) => s === "pass")) {
+    box.append(el("p", { class: "works" }, "Works on Windows, Mac and Linux."));
+  }
+  if (data.error) {
+    const prefix = states.every((s) => !s) ? "Results unavailable: " : "";
+    box.append(el("p", {}, prefix + data.error));
+  }
+  if (data.run_url && data.run_url.startsWith("https://github.com/")) {
+    const link = el("a", { href: data.run_url, target: "_blank", rel: "noopener noreferrer" },
+      "See this run on GitHub");
+    const commit = data.commit ? ` (commit ${data.commit.slice(0, 7)})` : "";
+    box.append(el("p", {}, link, commit));
+  }
+  box.hidden = false;
+}
+
+function resetDeveloper(r) {
+  $("dev-box").hidden = !r.supported;
+  $("dev-files").replaceChildren();
+  $("dev-status").className = "status";
+  $("dev-status").textContent = "";
+  $("dev-make").disabled = false;
+  $("dev-check").disabled = false;
+  $("dev-results-out").hidden = true;
+  $("dev-results-out").replaceChildren();
+}
+
+function fileBlock(path, text) {
+  const copy = el("button", { class: "secondary", type: "button", "aria-label": "Copy " + path }, "Copy");
+  const pre = el("pre", { class: "log" }, text);
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      copy.textContent = "Copied";
+    } catch (err) {
+      getSelection().selectAllChildren(pre);  // the browser refused: select it for Ctrl+C
+      copy.textContent = "Press Ctrl+C";
+    }
+    setTimeout(() => { copy.textContent = "Copy"; }, 2000);
+  });
+  return el("div", { class: "file" },
+    el("div", { class: "file-head" }, el("code", {}, path), copy),
+    pre);
+}
+
+async function makeFiles() {
+  const r = inspection;
+  if (!r) return;
+  const status = $("dev-status");
+  status.className = "status";
+  status.textContent = "Writing the files…";
+  $("dev-make").disabled = true;
+  try {
+    const res = await fetch("/developer/files", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Repo-Builder": "1" },
+      body: JSON.stringify({ inspection_id: r.id, job_id: job ? job.id : null }),
+    });
+    const data = await res.json();
+    if (r !== inspection) return;  // another repo was inspected meanwhile
+    if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Couldn't make the files.");
+    $("dev-files").replaceChildren(...Object.entries(data.files).map(([p, t]) => fileBlock(p, t)));
+    status.textContent = !job
+      ? "Tip: click Run first. Any package added while running then goes into the recipe."
+      : data.added_packages.length
+        ? "The recipe includes the packages added for your run: " + data.added_packages.join(", ") + "."
+        : "Your run needed no extra packages.";
+  } catch (err) {
+    if (r !== inspection) return;
+    $("dev-files").replaceChildren();
+    status.className = "status error";
+    status.textContent = err.message;
+  } finally {
+    if (r === inspection) $("dev-make").disabled = false;
+  }
+}
+
+async function checkResults() {
+  const r = inspection;
+  if (!r) return;
+  const out = $("dev-results-out");
+  $("dev-check").disabled = true;
+  out.replaceChildren(el("p", {}, "Asking GitHub…"));
+  out.hidden = false;
+  try {
+    const res = await fetch("/developer/results?" + new URLSearchParams({ owner: r.repo.owner, name: r.repo.name }));
+    if (!res.ok) throw new Error("Couldn't get the results.");
+    const data = await res.json();
+    if (r === inspection) renderResults(out, data);
+  } catch (err) {
+    if (r === inspection) out.replaceChildren(el("p", {}, "Results unavailable: " + err.message));
+  } finally {
+    if (r === inspection) $("dev-check").disabled = false;
+  }
+}
+
+$("dev-make").addEventListener("click", makeFiles);
+$("dev-check").addEventListener("click", checkResults);
 
 // ---------------------------------------------------------------- Stage 2: run
 
@@ -247,6 +414,8 @@ async function poll() {
     if (!res.ok) throw new Error("lost");
     const j = await res.json();
     renderJob(j);
+    // The run may have added packages, so files made earlier are remade.
+    if ((j.state === "running" || j.state === "failed") && $("dev-files").childElementCount) makeFiles();
     if (j.state === "running" || j.state === "failed" || j.state === "stopped") return;
   } catch (err) { /* keep trying */ }
   job.timer = setTimeout(poll, 1000);
