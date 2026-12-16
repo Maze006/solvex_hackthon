@@ -14,6 +14,9 @@ Developers can also check that their project works on Windows, Mac and Linux.
 - Well-known missing packages (such as `PyYAML`) are added for you. Other guesses are only
   installed if you tick them.
 - A live log, a plain explanation for common errors, **Open app** and **Stop**.
+- If the repo has a valid `repo-builder.json`, Repo Builder follows it and shows **Tested recipe**
+  with GitHub's ✓/✗ for Windows, Mac and Linux. Otherwise it shows **No recipe, best guess**.
+  A recipe that breaks the rules is refused, with the reason, and the best guess is used.
 
 **Not supported yet:**
 
@@ -46,7 +49,8 @@ python -m venv .venv
 .venv\Scripts\python -m uvicorn app:app --reload
 ```
 
-Then open `http://127.0.0.1:8000`.
+Then open `http://127.0.0.1:8000`. `GET /health` says whether the app is up and Docker is
+running. If you installed `gh` after opening the terminal, open a new one first.
 
 ## Safety rules
 
@@ -61,7 +65,9 @@ Then open `http://127.0.0.1:8000`.
 
 ## Developer mode
 
-You add three files to your repo:
+Inspect your repo, optionally click **Run**, then open the **Developer mode** section. It
+makes three files, each with a **Copy** button. If you ran the project first, the packages
+Repo Builder had to add go into the recipe. Add the files to your repo:
 
 | File in your repo | What it is |
 |---|---|
@@ -86,7 +92,13 @@ A recipe looks like this (Flask and FastAPI also need `"app"`, the name of the a
 }
 ```
 
-The web page doesn't make these files or show the results yet.
+After you push, the same section shows the newest ✓/✗ for each system. It reads them from
+GitHub with `gh`, so nobody can type in a fake ✓. If `gh` is missing, not logged in, or
+GitHub takes more than 12 seconds, it says **Results unavailable** and why.
+
+Examples: [demo-fixed](https://github.com/Maze006/demo-fixed) has a recipe and passes on all
+three systems. [demo-broken](https://github.com/Maze006/demo-broken) has a missing package
+and a laptop-only path.
 
 ## Running Repo Builder in a container
 
