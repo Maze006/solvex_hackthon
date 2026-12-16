@@ -1,6 +1,6 @@
 # Repo Builder: rest of the plan (handoff)
 
-Last updated 2026-12-16, 14:05. This file lets anyone, another person or another Claude account, pick up where the main chat stopped. Read it first, then `repo-builder.md` (the spec). The spec wins if the two disagree.
+Last updated 2026-12-16, 15:15. This file lets anyone, another person or another Claude account, pick up where the main chat stopped. Read it first, then `repo-builder.md` (the spec). The spec wins if the two disagree.
 
 ## To take over, paste this into a new chat
 
@@ -11,7 +11,7 @@ Last updated 2026-12-16, 14:05. This file lets anyone, another person or another
 | What | Where |
 |---|---|
 | Code | `D:\denos\woxsen hackthon thingy\repo-builder` (git, branch `main`) |
-| GitHub | https://github.com/Maze006/woxsen-hackthon-thingy-1. Pushed up to `0a72e0b` (Stage 1) only |
+| GitHub | https://github.com/Maze006/woxsen-hackthon-thingy-1. Pushed up to `2156ffb` (all five stages) |
 | Python | `.venv` (Python 3.13 with fastapi, uvicorn and httpx). The containers and CI use 3.12 |
 | Run the app | `.venv\Scripts\python -m uvicorn app:app --reload`, then open http://127.0.0.1:8000 |
 | Run the tests | `.venv\Scripts\python -m unittest discover tests -v` |
@@ -22,21 +22,21 @@ Last updated 2026-12-16, 14:05. This file lets anyone, another person or another
 | Stage | State | Commit | Checked by |
 |---|---|---|---|
 | 1 · Read the repo | Done | `0a72e0b` | Main chat: 18 tests pass; `demo-broken` shows PyYAML at `app.py:3` and the `C:/Users` path at `app.py:10` |
-| 2 · Run in Docker | Done | `15cdd3b` | Sub-chat ran it in real Docker through the page. `demo-fixed` opens. `demo-broken` gets PyYAML added, then explains the path with file and line. The retry loop, `st.secrets` keys and cleanup also checked. First build about 135 s, repeat about 20 s. **Main chat hasn't re-run it yet** |
+| 2 · Run in Docker | Done | `15cdd3b` | Sub-chat ran it in real Docker through the page. `demo-fixed` opens. `demo-broken` gets PyYAML added, then explains the path with file and line. The retry loop, `st.secrets` keys and cleanup also checked. First build about 135 s, repeat about 20 s. Re-run on a second laptop at 15:00: both demos behave as described, and Stop leaves no container or image |
 | 3 · Developer-mode modules | Done (modules only) | `326fc93` | Main chat: 79 tests pass, 1 skipped. `check.py` passed on `demo-fixed` locally (Python 3.13) |
-| 4 · Connect the modes | **In progress** | `a2ae425` (`modes.py`: `plan_for`, `developer_recipe`, `developer_files`, `results_for`) | Wiring into `app.py` and the page started at 14:10 |
-| 5 · Finish (files) | Done, not pushed | `9f0ada0` | `docker build` passed; 134 tests pass locally and on Linux 3.12. The README must be refreshed once Stage 4 lands: it still says the page doesn't make developer files. Known limit: Run doesn't work when Repo Builder itself runs inside a container, so run it locally |
+| 4 · Connect the modes | Done | `d2df22d`, `28c074f`, `2156ffb` | Second laptop: `demo-fixed` runs from its recipe with the Tested recipe label, the page makes the three developer files, and `/health` is right with Docker reachable and unreachable |
+| 5 · Finish (files) | Done | `9f0ada0`, README in `0b20f9d` | Repo Builder's own CI passed on `2156ffb`. Known limit: Run doesn't work when Repo Builder itself runs inside a container, so run it locally |
 
 Routes that exist now:
 - `GET /` and `POST /inspect`.
 - `POST /run`: body `{inspection_id, keys: {NAME: value}, confirmed_packages: [...]}`, returns `{job_id}`.
 - `GET /jobs/{id}`: returns `{id, kind, state, step, log, url, error, added_packages, attempts}`.
 - `POST /stop/{id}`.
-Still missing: `GET /health`, `POST /developer/files`, `GET /developer/results`.
+- `GET /health`, `POST /developer/files` and `GET /developer/results`.
 
 ## What's left, in order
 
-### 1. Finish Stage 4: connect the modes
+### 1. Finish Stage 4: connect the modes (DONE)
 
 **Already done?** Run `git log --oneline --grep "Stage 4 works"`. If it prints a commit, go straight to the checks in item 3.
 
@@ -66,7 +66,7 @@ Still missing: `GET /health`, `POST /developer/files`, `GET /developer/results`.
 
 **Done when:** `tests/demo-fixed` runs from its recipe and shows its label, all tests pass, and you commit with "Stage 4 works".
 
-### 2. Finish Stage 5: the project's own files
+### 2. Finish Stage 5: the project's own files (DONE)
 
 **Already done?** Run `git log --oneline --grep "Stage 5"`.
 
@@ -91,7 +91,9 @@ Still missing: `GET /health`, `POST /developer/files`, `GET /developer/results`.
 - The tests pass.
 - You commit with "Stage 5: project Dockerfile, CI and README".
 
-### 3. Check everything, on this laptop
+### 3. Check everything, on this laptop (DONE on a second laptop, 15:00)
+
+Done there with Python 3.14, through the app's routes and page. Docker off was simulated by pointing the app at a Docker address that doesn't exist. After `gh auth login`, the page showed GitHub's real ✓/✗ for `demo-fixed`: passed on all three. First builds took 109 s and 137 s, and a repeat about 14 s. Repeat these checks on the laptop used for the demo.
 
 1. Run the full test suite. Everything should pass except the 1 symlink skip on Windows.
 2. Start the app and open the page.
@@ -122,7 +124,7 @@ Still missing: `GET /health`, `POST /developer/files`, `GET /developer/results`.
    ```
    For `demo-broken`, copy `tests\demo-broken` the same way and use `gh repo create demo-broken --public --source . --push`. It gets no developer files.
 3. **Three results: DONE.** The first run of `demo-fixed` passed on Windows, Mac and Linux in under a minute each: https://github.com/Maze006/demo-fixed/actions/runs/49756178126. `github_ci.latest_results('Maze006', 'demo-fixed')` reads them. Any app process started before `gh` was installed needs `C:\Program Files\GitHub CLI` added to its PATH, or a new terminal.
-4. **Push this project's `main`** once Stages 4 and 5 are committed and checked: `git push origin main`.
+4. **Push this project's `main`: DONE** up to `2156ffb`. Later work still needs the owner's OK to push.
 
 ### 5. Demo prep (spec sections 7 and 9)
 
@@ -135,14 +137,14 @@ Still missing: `GET /health`, `POST /developer/files`, `GET /developer/results`.
 
 ## Known gaps (not tested yet)
 
-- Python 3.12 isn't installed on this laptop. `check.py` passed on 3.12 on Windows, Mac and Linux in GitHub Actions, but Repo Builder's own CI (`ci.yml`) hasn't run yet. It runs on the first push of `9f0ada0`.
-- The page hasn't shown the real GitHub ✓/✗ yet. That's part of Stage 4.
+- Python 3.12 isn't installed on this laptop. `check.py` passed on 3.12 on Windows, Mac and Linux in GitHub Actions, and Repo Builder's own CI (`ci.yml`) passed on `2156ffb`.
 - One test in `tests/test_recipe.py` is skipped on Windows, because this account can't create symlinks. A folder-junction test covers the same escape.
 
-## Small fixes found, not done yet
+## Small fixes found
 
-- **Clone deleted during a build:** `app.py` deletes the oldest clone after 10 inspections, even while a job is still building from it. Stage 4 was asked to fix this; check its commit.
-- **Flask not listed:** in `inspect_repo.py`, a Flask app with no `flask` in `requirements.txt` only gets "flask" as a guess. It should go into `extra_packages`, as `streamlit` and `uvicorn` do. For now the runner adds it after one failed start.
+- **Clone deleted during a build: DONE** in `28c074f`.
+- **Flask not listed: DONE.** A missing `flask`, `streamlit`, `fastapi` or `uvicorn` now goes into `extra_packages`. Before, the page listed them as guesses when the code imported them.
+- **Tests left folders in the temp folder: DONE.** A test file that makes temp folders should import `setUpModule` from `tests/temp_folder.py`.
 - **Key source not shown:** in `inspect_repo.py`, key problems could say whether each key is an environment variable or a Streamlit secret, as a `where` field, so the page can label `st.secrets` keys.
 - **Keys visible in `docker inspect`:** typed key values show up in `docker inspect`'s Env, as any `-e` value does. They're not in the image, the log or the job JSON. Mention this if judges ask about safety.
 

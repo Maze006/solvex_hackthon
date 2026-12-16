@@ -98,8 +98,13 @@ def remove_tree(path: Path) -> None:
 
 # ---------------------------------------------------------------- package names
 
-# Import name -> name on PyPI, for packages that install under a different name.
+# Import name -> name on PyPI, for packages we are sure of: ones that install under a
+# different name, and the frameworks we know how to start.
 KNOWN_PACKAGES = {
+    "streamlit": "streamlit",
+    "flask": "flask",
+    "fastapi": "fastapi",
+    "uvicorn": "uvicorn",
     "cv2": "opencv-python-headless",
     "yaml": "PyYAML",
     "sklearn": "scikit-learn",
@@ -572,11 +577,10 @@ def inspect_folder(root: Path) -> dict:
             f"This project needs a key called {k['name']} ({k['where']}). You'll be asked for it "
             "before running. It is kept in memory only.", name=k["name"]))
 
-    if choice and choice["kind"] == "fastapi" and "uvicorn" not in listed:
-        extra_packages.append("uvicorn")
-    if choice and choice["kind"] == "streamlit" and not ({"streamlit"} & listed):
-        if "streamlit" not in extra_packages and "streamlit" not in guessed_packages:
-            extra_packages.append("streamlit")
+    # What the start command needs, even if the import was skipped above (inside a try, say).
+    if choice:
+        needed = [choice["kind"]] + (["uvicorn"] if choice["kind"] == "fastapi" else [])
+        extra_packages += [p for p in needed if p not in listed and p not in extra_packages]
 
     order = {"unsupported": 0, "syntax_error": 1, "missing_package": 2, "laptop_path": 3,
              "missing_file": 4, "no_requirements": 5, "key": 6}

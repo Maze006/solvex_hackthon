@@ -11,10 +11,11 @@ from pathlib import Path
 from unittest import mock
 
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parent))
+sys.path[:0] = [str(HERE.parent), str(HERE)]
 
 import inspect_repo  # noqa: E402
 import runner  # noqa: E402
+from temp_folder import setUpModule  # noqa: E402,F401
 
 SECRET = "sk-very-secret-value-123"
 

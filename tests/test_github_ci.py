@@ -12,10 +12,11 @@ from pathlib import Path
 from unittest import mock
 
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parent))
+sys.path[:0] = [str(HERE.parent), str(HERE)]
 
 import github_ci  # noqa: E402
 import recipe  # noqa: E402
+from temp_folder import setUpModule  # noqa: E402,F401
 
 RECIPE = {"version": 1, "kind": "streamlit", "python": "3.12", "entry": "app.py",
           "extra_packages": [], "keys": ["GEMINI_API_KEY"]}

@@ -9,9 +9,10 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parent))
+sys.path[:0] = [str(HERE.parent), str(HERE)]
 
 import inspect_repo  # noqa: E402
+from temp_folder import setUpModule  # noqa: E402,F401
 
 
 def make_repo(files: dict[str, str]) -> Path:
@@ -172,7 +173,21 @@ class Detection(unittest.TestCase):
     def test_no_requirements(self):
         r = inspect_repo.inspect_folder(make_repo({"app.py": "import streamlit as st\n"}))
         self.assertIn("no_requirements", [p["type"] for p in r["problems"]])
-        self.assertIn("streamlit", r["guessed_packages"])
+        self.assertEqual((r["extra_packages"], r["guessed_packages"]), (["streamlit"], []))
+
+    def test_missing_framework_is_added_not_guessed(self):
+        for code, expected in [
+            ("from flask import Flask\napp = Flask(__name__)\n", ["flask"]),
+            ("from fastapi import FastAPI\napp = FastAPI()\n", ["fastapi", "uvicorn"]),
+            ("import uvicorn\nfrom fastapi import FastAPI\napp = FastAPI()\n", ["uvicorn", "fastapi"]),
+            ("import streamlit as st\n", ["streamlit"]),
+        ]:
+            with self.subTest(code):
+                r = inspect_repo.inspect_folder(make_repo({"requirements.txt": "requests\n", "app.py": code}))
+                self.assertEqual((r["extra_packages"], r["guessed_packages"]), (expected, []))
+                missing = [p for p in r["problems"] if p["type"] == "missing_package"]
+                self.assertTrue(missing)
+                self.assertFalse(any(p["guess"] for p in missing))
 
     def test_utf16_requirements(self):
         root = make_repo({"app.py": "import streamlit as st\nimport yaml\n"})

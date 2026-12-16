@@ -21,10 +21,11 @@ from pathlib import Path
 from unittest import mock
 
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parent))
+sys.path[:0] = [str(HERE.parent), str(HERE)]
 
 import check  # noqa: E402
 import inspect_repo  # noqa: E402
+from temp_folder import setUpModule  # noqa: E402,F401
 
 # A stand-in web server: answers every request with STATUS.
 SERVER = """

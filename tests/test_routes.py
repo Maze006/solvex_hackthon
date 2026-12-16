@@ -13,12 +13,13 @@ from unittest import mock
 from fastapi.testclient import TestClient
 
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parent))
+sys.path[:0] = [str(HERE.parent), str(HERE)]
 
 import app as app_module  # noqa: E402
 import inspect_repo  # noqa: E402
 import modes  # noqa: E402
 import runner  # noqa: E402
+from temp_folder import setUpModule  # noqa: E402,F401
 
 HEADER = {"X-Repo-Builder": "1"}
 RESULTS = {"error": None, "run_url": "https://github.com/o/n/actions/runs/1", "commit": "abc",
