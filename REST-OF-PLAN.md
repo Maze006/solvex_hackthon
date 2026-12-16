@@ -25,7 +25,7 @@ Last updated 2026-12-16, 14:05. This file lets anyone, another person or another
 | 2 · Run in Docker | Done | `15cdd3b` | Sub-chat ran it in real Docker through the page. `demo-fixed` opens. `demo-broken` gets PyYAML added, then explains the path with file and line. The retry loop, `st.secrets` keys and cleanup also checked. First build about 135 s, repeat about 20 s. **Main chat hasn't re-run it yet** |
 | 3 · Developer-mode modules | Done (modules only) | `326fc93` | Main chat: 79 tests pass, 1 skipped. `check.py` passed on `demo-fixed` locally (Python 3.13) |
 | 4 · Connect the modes | **In progress** | `a2ae425` (`modes.py`: `plan_for`, `developer_recipe`, `developer_files`, `results_for`) | Wiring into `app.py` and the page started at 14:10 |
-| 5 · Finish | **In progress** | none yet | `Dockerfile`, `.dockerignore`, `.github/workflows/ci.yml` and `requirements.txt` are on disk but not committed; `README.md` not started |
+| 5 · Finish (files) | Done, not pushed | `9f0ada0` | `docker build` passed; 134 tests pass locally and on Linux 3.12. The README must be refreshed once Stage 4 lands: it still says the page doesn't make developer files. Known limit: Run doesn't work when Repo Builder itself runs inside a container, so run it locally |
 
 Routes that exist now:
 - `GET /` and `POST /inspect`.
@@ -104,7 +104,7 @@ Still missing: `GET /health`, `POST /developer/files`, `GET /developer/results`.
 
 ### 4. Owner-only steps (an agent shouldn't do these without the owner's OK)
 
-1. **GitHub's command-line tool**, which developer-mode results need. It was installed at 14:10 and still needs `gh auth login`:
+1. **GitHub's command-line tool: DONE.** Logged in as `Maze006` with the `workflow` scope (checked at 14:20). `actions/checkout@v7` and `actions/setup-python@v7` both exist. Kept for reference:
    ```powershell
    winget install --id GitHub.cli
    ```
@@ -137,7 +137,6 @@ Still missing: `GET /health`, `POST /developer/files`, `GET /developer/results`.
 
 - Python 3.12 isn't installed on this laptop, so `check.py` was only run on 3.13. CI will cover 3.12.
 - `check.py`'s code that stops the app on Mac and Linux has never run. The first `demo-fixed` push will show whether it works.
-- The `@v7` versions of `actions/checkout` and `actions/setup-python` come from the spec. If they don't resolve, see owner step 3.
 - Real GitHub ✓/✗ hasn't been shown yet. It needs `gh`, logged in, plus a published `demo-fixed`.
 - One test in `tests/test_recipe.py` is skipped on Windows, because this account can't create symlinks. A folder-junction test covers the same escape.
 
