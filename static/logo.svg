@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Repo Builder">
+  <rect width="256" height="256" rx="56" fill="#ffd43b"/>
+  <path d="M68 200V74h44a35 35 0 0 1 0 70H68" fill="none" stroke="#0e1a33" stroke-width="36"/>
+  <path d="M92 144h42l34 56h-43z" fill="#0e1a33"/>
+  <circle cx="198" cy="178" r="22" fill="#1f5fd1"/>
+</svg>
