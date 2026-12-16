@@ -1,0 +1,21 @@
+{
+  "total_count": 3,
+  "workflow_runs": [
+    {
+      "id": 1234567890,
+      "name": "repo-builder",
+      "head_branch": "main",
+      "head_sha": "0123456789abcdef0123456789abcdef01234567",
+      "path": ".github/workflows/repo-builder.yml",
+      "run_number": 3,
+      "run_attempt": 1,
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://api.github.com/repos/owner/demo-fixed/actions/runs/1234567890",
+      "html_url": "https://github.com/owner/demo-fixed/actions/runs/1234567890",
+      "created_at": "2026-12-16T09:00:00Z",
+      "updated_at": "2026-12-16T09:03:00Z"
+    }
+  ]
+}

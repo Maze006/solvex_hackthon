@@ -1,0 +1,44 @@
+{
+  "total_count": 3,
+  "jobs": [
+    {
+      "id": 1,
+      "run_id": 1234567890,
+      "name": "windows-latest",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "0123456789abcdef0123456789abcdef01234567",
+      "html_url": "https://github.com/owner/demo-fixed/actions/runs/1234567890/job/1",
+      "labels": [
+        "windows-latest"
+      ],
+      "steps": []
+    },
+    {
+      "id": 2,
+      "run_id": 1234567890,
+      "name": "macos-latest",
+      "status": "queued",
+      "conclusion": null,
+      "head_sha": "0123456789abcdef0123456789abcdef01234567",
+      "html_url": "https://github.com/owner/demo-fixed/actions/runs/1234567890/job/2",
+      "labels": [
+        "macos-latest"
+      ],
+      "steps": []
+    },
+    {
+      "id": 3,
+      "run_id": 1234567890,
+      "name": "ubuntu-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0123456789abcdef0123456789abcdef01234567",
+      "html_url": "https://github.com/owner/demo-fixed/actions/runs/1234567890/job/3",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "steps": []
+    }
+  ]
+}
